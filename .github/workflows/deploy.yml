@@ -1,0 +1,79 @@
+# Builds the website from the Markdown in original/ and uploads it over SSH.
+#
+# Required repository secrets:
+#   SSH_HOST         server name
+#   SSH_USER         user to log in as
+#   SSH_PRIVATE_KEY  private key of that user (without a passphrase)
+#   DEPLOY_PATH      web root: the directory that holds sof-catalog.html
+#                    and the sof-catalog/ subdirectory
+# Optional:
+#   SSH_KNOWN_HOSTS  the server's known_hosts line(s); without it the host key
+#                    is fetched, and trusted, anew on every run
+
+name: Build and deploy website
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Never let two uploads overlap.
+concurrency:
+  group: deploy-website
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # The scripts need only the Python standard library.
+      # A warning from update_catalog.py (e.g. a description without a century)
+      # or from md2html.py --strict stops the run before anything is uploaded.
+      - name: Update the Russian and English main pages
+        run: python3 scripts/update_catalog.py
+
+      - name: Rebuild the index of liturgical units
+        run: python3 scripts/build_index.py
+
+      - name: Generate the HTML from the Markdown
+        run: |
+          python3 scripts/md2html.py original -o site/sof-catalog --strict --quiet
+          cp sof-catalog.html sof-catalog-en.html sof-index.html site/
+
+      - name: Set up SSH
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          : "${SSH_HOST:?secret is not set}"
+          : "${SSH_PRIVATE_KEY:?secret is not set}"
+          install -m 700 -d ~/.ssh
+          (umask 077; printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key)
+          if [ -n "$SSH_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$SSH_KNOWN_HOSTS" >> ~/.ssh/known_hosts
+          else
+            ssh-keyscan "$SSH_HOST" >> ~/.ssh/known_hosts
+          fi
+
+      # No --delete: the web root also holds the rest of the site.
+      # --checksum, because a fresh checkout makes every file look new.
+      - name: Upload to the server
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          : "${SSH_USER:?secret is not set}"
+          : "${DEPLOY_PATH:?secret is not set}"
+          rsync -rz --checksum --stats \
+            -e "ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes" \
+            site/ "$SSH_USER@$SSH_HOST:${DEPLOY_PATH%/}/"
