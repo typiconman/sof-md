@@ -23,6 +23,9 @@ The units come in the two kinds Slutsky's specification describes:
     else, so that an underlined «Вечерня» in «Вечерня без начала» is indexed
     as «Вечерня».
 
+Underline that begins with «Соф.» is a reference to another manuscript of
+the collection (and not a liturgical unit), so it is left out of the index.
+
 The same unit is quoted to different lengths and with different spellings
 from one manuscript to the next, so near-identical entries are merged.
 Merging the genuinely different is worse than leaving duplicates behind —
@@ -74,6 +77,9 @@ TAG_RE = re.compile(r"</?(?:em|strong|br|span)\b[^>]*>")
 QUOTE_RE = re.compile(r"«\s*(.+?)\s*»", re.S)
 # The folio reference that closes a line: « — л. 27 – л. 27 об.»
 FOLIO_RE = re.compile(r"[\s ]*[—–-][\s ]*л\.")
+# «Соф. 518» — a reference to another manuscript, not a unit; once typed
+# without the period, as «Соф 522».
+CROSS_REF_RE = re.compile(r"Соф(?:\.|\s)")
 
 NBSP = " "
 
@@ -159,7 +165,7 @@ def extract(catalog: str, quiet: bool) -> list[dict]:
                     continue
                 label, wanted_incipit = unit_name(match.group(1),
                                                   line[match.end():])
-                if not has_letters(label):
+                if not has_letters(label) or CROSS_REF_RE.match(label):
                     continue
                 found.append({"label": label,
                               "shelfmark": int(name),
