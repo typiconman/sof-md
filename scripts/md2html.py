@@ -382,6 +382,12 @@ a:active { text-decoration: underline; color: darkred; }
 /* Church Slavonic decoded from the legacy CyrillicaBgEpigraphMod font. */
 .cu-text { font-family: '%(cu_family)s', serif;
            font-size: 112%%; }
+/* The inks and the crossed-out letters of the PDFs pdf2md.py converts. */
+.cu-red { color: #b8140b; }
+.cu-blue { color: #0f75ff; }
+.cu-deep-blue { color: #0000ff; }
+.cu-gray { color: #808080; }
+.cu-struck { text-decoration: line-through; }
 .nav { width: 100%%; text-align: right; }
 form { position: relative; top: -10px; left: 10px; margin: 0; border: none; }
 select { font-family: sans-serif; font-size: 9pt; background-color: #FAFAD2;

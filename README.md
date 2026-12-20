@@ -26,8 +26,10 @@ Novgorod's St Sophia Cathedral (Соф.) at the National Library of Russia, as a
   (KirillicaWincyr, CyrillicaBgEpigraphMod) that no text extractor reads.
   [build_font_table.py](scripts/build_font_table.py) builds from them
   [font_mapping.xlsx](scripts/font_mapping.xlsx), the table that maps every
-  glyph the PDFs use to Unicode, the first step towards converting the PDFs
-  to Markdown.
+  glyph the PDFs use to Unicode.
+  [pdf2md.py](scripts/pdf2md.py) uses that table to convert the LaTeX
+  full-text PDFs (`*_p<N>.pdf`) to Markdown, written next to each PDF
+  (`518_p1.md`); see its docstring for how the page is read.
 - `SOF/` — the legacy `.odt` source tree and the old Perl/HTML conversion
   pipeline it replaces. Kept locally only; not tracked in this repository.
 - `encoding.ods` — a spreadsheet that was used to make scripts/cyrillica_bg_epigraph_mod_to_unicode.json, will be deleted eventually.
@@ -78,6 +80,14 @@ yellow columns is kept):
 ```sh
 pip install -r requirements-fonts.txt
 python3 scripts/build_font_table.py
+```
+
+Convert the full-text PDFs to Markdown after changing the table (only the
+`.md` files it wrote itself are replaced; problems and the spots the table
+asks to flag go to the report):
+
+```sh
+python3 scripts/pdf2md.py --report pdf2md-report.txt
 ```
 
 See `--help` for the available options (`--only`, `--no-assets`, `--clean`,
