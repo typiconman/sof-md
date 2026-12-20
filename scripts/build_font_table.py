@@ -220,9 +220,6 @@ def previous_input(path: str) -> dict:
             row = dict(zip(names, values))
             key = row_key(title, row)
             typed = {c: row.get(c) for c in wanted if row.get(c) not in (None, "", "—")}
-            # A Unicode the script filled in itself is filled in afresh, not kept.
-            if "Unicode from" in row and row["Unicode from"] != "typed in":
-                typed.pop("Unicode", None)
             if typed:
                 kept[(title, key)] = typed
     return kept
@@ -293,6 +290,7 @@ def kirillica_sheet(book, glyphs, fonts, kept, workdir):
 def epigraph_sheet(book, glyphs, fonts, kept, workdir, mapping_path):
     with open(mapping_path, encoding="utf-8") as fh:
         known = json.load(fh)["byte_mapping"]
+    applied = 0
     sheet = book.create_sheet("CyrillicaBgEpigraph")
     columns = header(sheet, [
         ("Byte", 7), ("Hex", 6), ("Glyph", 11), ("Read as cp1251", 9), ("The PDF reads it as", 12),
@@ -331,10 +329,16 @@ def epigraph_sheet(book, glyphs, fonts, kept, workdir, mapping_path):
                   "Example from": where(on_line), "Unicode": target, "Unicode from": source,
                   "Remark": "zero width: set over the letter before it (a titlo, or a superscript letter)"
                            if width < 30 and byte != 32 else None}
-        typed = kept.get(("CyrillicaBgEpigraph", byte), {})
-        if typed.get("Unicode") not in (None, target):
+        typed = dict(kept.get(("CyrillicaBgEpigraph", byte), {}))
+        # The value the script fills in itself is not input: it is filled in
+        # afresh, so that a change to the JSON comes through.  Anything else
+        # in the column was typed, and is kept.
+        if typed.get("Unicode") == target:
+            del typed["Unicode"]
+        if "Unicode" in typed:
             values["Unicode from"] = "typed in"
         values.update(typed)
+        applied += bool(typed)
         write_row(sheet, row, columns, values, left=("Example from", "Remark", "Unicode from", "Notes"))
         picture = draw_glyph(info, code)
         height = 30
@@ -348,6 +352,7 @@ def epigraph_sheet(book, glyphs, fonts, kept, workdir, mapping_path):
         sheet.row_dimensions[row].height = height * 0.75
         row += 1
     sheet.auto_filter.ref = "A1:%s%d" % (get_column_letter(len(columns)), row - 1)
+    return applied
 
 
 PLAIN_FONTS = ("CourierNewPS-BoldMT", "CourierNewPSMT", "TimesNewRomanPSMT")
@@ -478,12 +483,13 @@ def main(argv: list[str]) -> int:
     readme.column_dimensions["A"].width = 120
     with tempfile.TemporaryDirectory() as workdir:
         kirillica_sheet(book, glyphs, fonts, kept, workdir)
-        epigraph_sheet(book, glyphs, fonts, kept, workdir, args.epigraph_map)
+        typed_in = epigraph_sheet(book, glyphs, fonts, kept, workdir, args.epigraph_map)
         other_sheet(book, glyphs, fonts, kept, workdir)
+        typed_in += sum(1 for title, _ in kept if title != "CyrillicaBgEpigraph")
         book.active = 1
         book.save(args.output)
     if not args.quiet:
-        print("wrote %s (%d typed-in rows kept)" % (os.path.relpath(args.output), len(kept)))
+        print("wrote %s (%d typed-in rows kept)" % (os.path.relpath(args.output), typed_in))
     return 0
 
 

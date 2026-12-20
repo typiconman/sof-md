@@ -23,7 +23,7 @@ rebuild the text from it.  As a script it writes them out as JSON.
 Needs pdfminer.six and fontTools (see requirements-fonts.txt).
 
 Usage:
-    ./pdf_glyphs.py FILE.pdf... [-o glyphs.json] [--fonts DIR]
+    ./pdf_glyphs.py FILE.pdf... [-o glyphs.json]
 """
 
 from __future__ import annotations
