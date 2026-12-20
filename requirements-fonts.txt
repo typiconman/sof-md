@@ -1,0 +1,7 @@
+# Third-party packages for the PDF font tooling (scripts/pdf_glyphs.py and
+# scripts/build_font_table.py). The rest of scripts/ needs none.
+# build_font_table.py also runs pdftoppm (poppler-utils).
+pdfminer.six>=20221105
+fonttools>=4.46
+Pillow>=10.2
+openpyxl>=3.1

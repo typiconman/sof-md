@@ -1,4 +1,7 @@
-# The scripts in scripts/ (odt2md.py, md2html.py) use only the Python
-# standard library — no third-party packages are required to run them.
+# The catalog scripts in scripts/ (odt2md.py, md2html.py, add_manuscript.py,
+# update_catalog.py, build_index.py) use only the Python standard library —
+# no third-party packages are required to run them. The PDF font tooling
+# (pdf_glyphs.py, build_font_table.py) does need some: see
+# requirements-fonts.txt.
 # This file is kept as the conventional place to add one if the tooling
 # ever grows a dependency.

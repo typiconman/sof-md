@@ -21,13 +21,22 @@ Novgorod's St Sophia Cathedral (Соф.) at the National Library of Russia, as a
   the two front pages from the `century` and `paleography` front matter.
   [build_index.py](scripts/build_index.py) builds `sof-index.html` from the
   underlined liturgical units of the descriptions.
+  [pdf_glyphs.py](scripts/pdf_glyphs.py) reads the glyphs of the full-text
+  PDFs under `original/`, which are set in legacy 8-bit fonts
+  (KirillicaWincyr, CyrillicaBgEpigraphMod) that no text extractor reads.
+  [build_font_table.py](scripts/build_font_table.py) builds from them
+  [font_mapping.xlsx](scripts/font_mapping.xlsx), the table that maps every
+  glyph the PDFs use to Unicode, the first step towards converting the PDFs
+  to Markdown.
 - `SOF/` — the legacy `.odt` source tree and the old Perl/HTML conversion
   pipeline it replaces. Kept locally only; not tracked in this repository.
 - `encoding.ods` — a spreadsheet that was used to make scripts/cyrillica_bg_epigraph_mod_to_unicode.json, will be deleted eventually.
 
 ## Running the tools
 
-Both scripts need only the Python standard library (3.9+).
+The catalog scripts need only the Python standard library (3.9+). The PDF
+font tooling needs the packages in `requirements-fonts.txt` and `pdftoppm`
+(poppler-utils).
 
 Convert the legacy ODT catalog to Markdown:
 
@@ -61,6 +70,14 @@ merged and what nearly was:
 
 ```sh
 python3 scripts/build_index.py --report index-report.txt
+```
+
+Rebuild the font mapping table from the PDFs (what has been typed into its
+yellow columns is kept):
+
+```sh
+pip install -r requirements-fonts.txt
+python3 scripts/build_font_table.py
 ```
 
 See `--help` for the available options (`--only`, `--no-assets`, `--clean`,
