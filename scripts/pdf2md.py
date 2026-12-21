@@ -37,6 +37,10 @@ with its context.  A glyph the table does not map stops the file.
 The OpenOffice PDFs (*_t<N>.pdf) are not converted: odt2md.py already made
 their Markdown from the ODT sources, which are better than the PDFs.
 
+A .md that already exists is left alone, since it may have been corrected
+by hand; --force replaces it.  To redo one page after a change to the
+table, delete its .md or name its PDF with --force.
+
 Usage:
     ./pdf2md.py [PDF or DIR ...] [--table font_mapping.xlsx] [--report FILE]
                 [--force] [--dry-run] [-q]
@@ -512,13 +516,6 @@ def page_markdown(path: str, src_root: str, paragraphs: list[str], titles: dict)
     return "\n".join(head + [p + "\n" for p in paragraphs])
 
 
-def ours(md_path: str) -> bool:
-    """Whether an existing .md was written by this script (safe to replace)."""
-    with open(md_path, encoding="utf-8") as fh:
-        head = fh.read(2000)
-    return head.startswith("---\n") and ("converted-by: " + quote(ME)) in head
-
-
 # --------------------------------------------------------------------------
 
 def find_pdfs(paths: list[str]) -> list[str]:
@@ -545,7 +542,8 @@ def main(argv: list[str]) -> int:
                         help="the Markdown tree, for titles and source paths (default: original/)")
     parser.add_argument("--report", help="write the flagged spots and problems here")
     parser.add_argument("--force", action="store_true",
-                        help="overwrite .md files this script did not write")
+                        help="overwrite .md files that already exist (by default they "
+                             "are left alone, as they may have been corrected by hand)")
     parser.add_argument("--dry-run", action="store_true", help="convert, but write nothing")
     parser.add_argument("-q", "--quiet", action="store_true")
     args = parser.parse_args(argv)
@@ -555,13 +553,14 @@ def main(argv: list[str]) -> int:
     titles = link_titles(src_root)
     report = Report()
     totals = collections.Counter()
-    failed = 0
+    failed = skipped = 0
     for path in find_pdfs(args.paths):
         md_path = os.path.splitext(path)[0] + ".md"
-        if os.path.exists(md_path) and not args.force and not ours(md_path):
-            print("not overwriting %s: not written by %s (use --force)" % (md_path, ME),
-                  file=sys.stderr)
-            failed += 1
+        if os.path.exists(md_path) and not args.force:
+            if not args.quiet:
+                print("kept %s: it exists (use --force to replace it)"
+                      % os.path.relpath(md_path, ROOT), file=sys.stderr)
+            skipped += 1
             continue
         try:
             paragraphs, stats = convert(path, table, report)
@@ -582,11 +581,11 @@ def main(argv: list[str]) -> int:
             fh.write("\n".join(report.lines) + ("\n" if report.lines else ""))
     print("%d files, %d glyphs: %d letters on the line, %d raised and attached, "
           "%d overprinted copies, %d strike marks, %d hyphens rejoined, %d orphans; "
-          "%d spots reported%s"
+          "%d spots reported%s; %d existing .md files kept"
           % (totals["files"], totals["glyphs"], totals["letters"], totals["attached"],
              totals["overprinted"], totals["strike marks"], totals["hyphens"],
              totals["orphans"], len(report.lines),
-             " (see %s)" % args.report if args.report and report.lines else ""),
+             " (see %s)" % args.report if args.report and report.lines else "", skipped),
           file=sys.stderr)
     if not args.report:
         for line in report.lines:

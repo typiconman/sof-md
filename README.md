@@ -82,12 +82,14 @@ pip install -r requirements-fonts.txt
 python3 scripts/build_font_table.py
 ```
 
-Convert the full-text PDFs to Markdown after changing the table (only the
-`.md` files it wrote itself are replaced; problems and the spots the table
-asks to flag go to the report):
+Convert the full-text PDFs to Markdown (problems and the spots the table
+asks to flag go to the report). A `.md` that already exists is kept, since it
+may have been corrected by hand; `--force` replaces it, e.g. to redo some
+pages after changing the table:
 
 ```sh
 python3 scripts/pdf2md.py --report pdf2md-report.txt
+python3 scripts/pdf2md.py --force original/518/518_p1.pdf
 ```
 
 See `--help` for the available options (`--only`, `--no-assets`, `--clean`,
