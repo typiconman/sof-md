@@ -53,6 +53,8 @@ CYR_SPAN_CLOSE = "</span>"
 
 DOC_EXT = (".odt",)
 ASSET_EXT = (".pdf", ".gif", ".jpg", ".jpeg", ".png", ".svg")
+# The LaTeX full texts, which pdf2md.py converts to Markdown beside the PDF.
+FULL_TEXT_PDF = re.compile(r"(?:^|/)\d+_p\d+\.pdf$", re.I)
 # Extensions of link targets that this script turns into Markdown pages.
 LINKED_DOC_EXT = (".odt", ".html", ".htm", ".md")
 
@@ -361,6 +363,11 @@ class Converter:
             return target + (("#" + fragment) if fragment else "")
         if os.path.splitext(target)[1].lower() in ASSET_EXT:
             self.assets_needed.add(target)
+            # A full-text PDF that pdf2md.py has converted: link to its page.
+            converted = os.path.splitext(target)[0] + ".md"
+            if (FULL_TEXT_PDF.search(target)
+                    and os.path.exists(os.path.join(self.out_root, converted))):
+                target = converted
         rel = os.path.relpath(target, cur_rel_dir or ".").replace(os.sep, "/")
         if fragment:
             rel += "#" + fragment

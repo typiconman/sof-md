@@ -454,7 +454,8 @@ def escape(text: str) -> str:
 # titles from the descriptions that link to the PDFs
 # --------------------------------------------------------------------------
 
-LINK = re.compile(r"\[((?:[^\[\]\\]|\\.)*)\]\(([^)\s]+\.pdf)\)")
+# a link to a full text: to the PDF, or to the page made from it
+LINK = re.compile(r"\[((?:[^\[\]\\]|\\.)*)\]\(([^)\s]*\d+_p\d+)\.(?:pdf|md)\)")
 
 
 def link_titles(src_root: str) -> dict[str, str]:
@@ -463,7 +464,7 @@ def link_titles(src_root: str) -> dict[str, str]:
         with open(md, encoding="utf-8") as fh:
             text = fh.read()
         for label, href in LINK.findall(text):
-            target = os.path.normpath(os.path.join(os.path.dirname(md), href))
+            target = os.path.normpath(os.path.join(os.path.dirname(md), href + ".pdf"))
             titles.setdefault(target, plain_text(label))
     return titles
 

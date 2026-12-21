@@ -22,9 +22,10 @@ OpenOffice documents:
     searchable text.
 
 The table of contents lists the catalogue pages, as convert_i.pl's nav.shtml
-did.  The transcription pages (*_t<N>.md) are new — the old pipeline exported
-them as PDF only — and are left out of it to keep the drop-down browsable;
-they are reached through the links in the descriptions that cite them.
+did.  The transcription pages (*_t<N>.md) and the full texts converted from
+the PDFs by pdf2md.py (*_p<N>.md) are new — the old pipeline had them as PDF
+only — and are left out of it to keep the drop-down browsable; they are
+reached through the links in the descriptions that cite them.
 
 Only the Python standard library is used.
 
@@ -58,9 +59,11 @@ HOME_LABEL = "ГЛАВНАЯ СТРАНИЦА"
 NAV_LABEL = "Оглавление"
 FOOTER_TEXT = "Последнее обновление данного документа: %s."
 
-# Pages that the table of contents leaves out: the per-directory indexes and
-# the transcriptions, whose titles are whole lines of Church Slavonic.
-NAV_SKIP = re.compile(r"(?:^|/)(?:index\.html|[^/]*_t\d+\.html)$")
+# Pages that the table of contents leaves out: the per-directory indexes, the
+# transcriptions, whose titles are whole lines of Church Slavonic, and the
+# full texts converted from the PDFs (*_p<N>), which are as many as all the
+# other pages together.
+NAV_SKIP = re.compile(r"(?:^|/)(?:index\.html|[^/]*_[tp]\d+\.html)$")
 
 # The Church Slavonic webfont, declared as in the stylesheet at
 # https://slavonic.github.io/css/fonts.css but for the one face the catalogue
