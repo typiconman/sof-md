@@ -61,7 +61,20 @@ jobs:
           if [ -n "$SSH_KNOWN_HOSTS" ]; then
             printf '%s\n' "$SSH_KNOWN_HOSTS" >> ~/.ssh/known_hosts
           else
-            ssh-keyscan "$SSH_HOST" >> ~/.ssh/known_hosts
+            # The server sometimes takes more than ssh-keyscan's default 5s to
+            # answer a GitHub runner: wait longer, and try a few times.
+            for attempt in 1 2 3; do
+              if ssh-keyscan -T 30 "$SSH_HOST" > /tmp/host_keys && [ -s /tmp/host_keys ]; then
+                cat /tmp/host_keys >> ~/.ssh/known_hosts
+                break
+              fi
+              if [ "$attempt" = 3 ]; then
+                echo "::error::no host key from $SSH_HOST after 3 attempts"
+                exit 1
+              fi
+              echo "no host key from $SSH_HOST (attempt $attempt), retrying in 20s"
+              sleep 20
+            done
           fi
 
       # No --delete: the web root also holds the rest of the site.
@@ -74,6 +87,17 @@ jobs:
         run: |
           : "${SSH_USER:?secret is not set}"
           : "${DEPLOY_PATH:?secret is not set}"
-          rsync -rz --checksum --stats \
-            -e "ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes" \
-            site/ "$SSH_USER@$SSH_HOST:${DEPLOY_PATH%/}/"
+          # Retried like the host key above; a rerun only sends what is missing.
+          for attempt in 1 2 3; do
+            if rsync -rz --checksum --stats --timeout=120 \
+                -e "ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=30" \
+                site/ "$SSH_USER@$SSH_HOST:${DEPLOY_PATH%/}/"; then
+              exit 0
+            fi
+            if [ "$attempt" = 3 ]; then
+              echo "::error::upload to $SSH_HOST failed after 3 attempts"
+              exit 1
+            fi
+            echo "upload failed (attempt $attempt), retrying in 20s"
+            sleep 20
+          done
