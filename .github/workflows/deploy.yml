@@ -76,6 +76,15 @@ jobs:
               sleep 20
             done
           fi
+          # Say which host keys will be trusted. GitHub prints *** where a
+          # line's host name is exactly SSH_HOST, so a mismatch shows plainly
+          # without revealing the secret.
+          echo "Trusted host keys (bits, fingerprint, host, type):"
+          ssh-keygen -lf ~/.ssh/known_hosts || echo "(no usable key lines)"
+          if ! ssh-keygen -F "$SSH_HOST" -f ~/.ssh/known_hosts > /dev/null; then
+            echo "::error::known_hosts has no entry for SSH_HOST. Each line of SSH_KNOWN_HOSTS must begin with exactly the value of SSH_HOST (recreate it with: ssh-keyscan <SSH_HOST> 2>/dev/null)."
+            exit 1
+          fi
 
       # No --delete: the web root also holds the rest of the site.
       # --checksum, because a fresh checkout makes every file look new.
