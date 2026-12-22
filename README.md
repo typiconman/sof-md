@@ -30,6 +30,11 @@ Novgorod's St Sophia Cathedral (Соф.) at the National Library of Russia, as a
   [pdf2md.py](scripts/pdf2md.py) uses that table to convert the LaTeX
   full-text PDFs (`*_p<N>.pdf`) to Markdown, written next to each PDF
   (`518_p1.md`); see its docstring for how the page is read.
+  [add_folios.py](scripts/add_folios.py) then marks the folios of Соф. 518
+  and 519 in those pages, and puts the range of folios into each title,
+  taking them from the original typing of the two manuscripts in
+  [scripts/mns/](scripts/mns/) (`518_03.mns`, `519_03.mns`; see the
+  [README](scripts/mns/README.md) there for their format).
 - `SOF/` — the legacy `.odt` source tree and the old Perl/HTML conversion
   pipeline it replaces. Kept locally only; not tracked in this repository.
 - `encoding.ods` — a spreadsheet that was used to make scripts/cyrillica_bg_epigraph_mod_to_unicode.json, will be deleted eventually.
@@ -90,6 +95,16 @@ pages after changing the table:
 ```sh
 python3 scripts/pdf2md.py --report pdf2md-report.txt
 python3 scripts/pdf2md.py --force original/518/518_p1.pdf
+```
+
+Mark the folios of Соф. 518 and 519 (rerun after `pdf2md.py --force`, which
+writes the pages without them). Each mark is an empty
+`<span class="folio" data-folio="л. 1 об."></span>`; md2html.py's stylesheet
+draws the ‖ and the label, so a search still finds a word split by a new
+folio. Rerunning replaces the marks and title ranges, it does not double them:
+
+```sh
+python3 scripts/add_folios.py --report folios-report.txt
 ```
 
 See `--help` for the available options (`--only`, `--no-assets`, `--clean`,

@@ -391,6 +391,15 @@ a:active { text-decoration: underline; color: darkred; }
 .cu-deep-blue { color: #0000ff; }
 .cu-gray { color: #808080; }
 .cu-struck { text-decoration: line-through; }
+/* A new folio of the manuscript (add_folios.py): an empty span whose ‖ and
+   label are drawn here, so that they are not part of the text, and a word
+   broken by the new page is still found whole by a search. The second
+   content value gives screen readers nothing to read. */
+.folio::before { content: "‖"; content: "‖" / "";
+                 color: #888; font-family: "Times New Roman", Times, serif; }
+.folio::after { content: attr(data-folio); content: attr(data-folio) / "";
+                font-size: 65%%; vertical-align: super; color: #888;
+                font-family: "Times New Roman", Times, serif; }
 .nav { width: 100%%; text-align: right; }
 form { position: relative; top: -10px; left: 10px; margin: 0; border: none; }
 select { font-family: sans-serif; font-size: 9pt; background-color: #FAFAD2;
