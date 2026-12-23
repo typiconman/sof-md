@@ -12,8 +12,9 @@ two files to mark the folios in those pages and to put the folio range into
 each title. Nothing else in the build uses them.
 
 The typing is an earlier stage of the text than the PDFs. A few pages
-(e.g. 519_p59) have text that is not typed here, and add_folios.py leaves
-those pages without folios.
+(e.g. 519_p59) have text that is not typed here. add_folios.py leaves those
+pages alone, so their folios are added by hand, from the manuscript, and a
+rerun keeps them.
 
 Keep the files as they are: they are the source, not a copy to be corrected.
 Fix the text in the `.md` pages instead.

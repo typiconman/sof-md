@@ -29,7 +29,8 @@ letters folded to plain ones (ѣ → е, ꙗ → я, ѿ → от, …).
 The pages are edited in place, so corrections made by hand survive; marks
 and title ranges from an earlier run are replaced, not doubled.  Run it again
 after pdf2md.py has rewritten a page.  Pages that cannot be paired with a unit
-are left alone and listed in the report.
+(519_p59, whose text the typing lacks) are left alone and listed in the
+report; their folios are set by hand and kept.
 
 Usage:
     ./add_folios.py [--mns-dir DIR] [--report FILE] [--dry-run] [-q]
@@ -331,7 +332,7 @@ def main(argv: list[str]) -> int:
         totals["pages"] += len(pages)
         for page in pages:
             if page.name not in paired:
-                report.append("%s: no unit of %s matches it; left without folios" % (page.name, mns))
+                report.append("%s: no unit of %s matches it; left as it is (set its folios by hand)" % (page.name, mns))
                 continue
             unit, score = paired[page.name]
             totals["paired"] += 1
