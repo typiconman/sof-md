@@ -33,10 +33,15 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          # The whole history: build_sitemap.py dates each page by the last
+          # commit that changed its source.
+          fetch-depth: 0
 
       # The scripts need only the Python standard library.
       # A warning from update_catalog.py (e.g. a description without a century)
       # or from md2html.py --strict stops the run before anything is uploaded.
+      # Broken links are the exception: md2html.py lists them as annotations
+      # on the run but still builds and deploys the site.
       - name: Update the Russian and English main pages
         run: python3 scripts/update_catalog.py
 
@@ -47,6 +52,11 @@ jobs:
         run: |
           python3 scripts/md2html.py original -o site/sof-catalog --strict --quiet
           cp sof-catalog.html sof-catalog-en.html sof-index.html site/
+
+      # Keeps the hand-kept entries of sitemap.xml for the rest of the website
+      # and lists every page built above.
+      - name: Write the sitemap
+        run: python3 scripts/build_sitemap.py site
 
       - name: Set up SSH
         env:

@@ -14,7 +14,10 @@ Novgorod's St Sophia Cathedral (Соф.) at the National Library of Russia, as a
   [cyrillica_bg_epigraph_mod_to_unicode.json](scripts/cyrillica_bg_epigraph_mod_to_unicode.json)
   is the font-decoding table it relies on, based on the obsolete CyrillicaBgEpigraphMod font.
   [md2html.py](scripts/md2html.py) builds the HTML website from `original/`,
-  taking over from the legacy `SOF/convert_i.pl`.
+  taking over from the legacy `SOF/convert_i.pl`; it warns about links to
+  files that do not exist, without stopping the build.
+  [build_sitemap.py](scripts/build_sitemap.py) writes the website's
+  `sitemap.xml` after a build.
   [add_manuscript.py](scripts/add_manuscript.py) converts one loose ODT into
   the catalogue, for descriptions not yet filed under `SOF/`.
   [update_catalog.py](scripts/update_catalog.py) fills the manuscript lists of
@@ -55,6 +58,20 @@ Build the website from the Markdown:
 
 ```sh
 python3 scripts/md2html.py original -o original-html
+```
+
+The sitemap covers the whole of byzantinorossica.ponomar.net, most of which
+is not in this repository. [sitemap.xml](sitemap.xml) at the top of the
+repository is kept by hand for those other pages; `build_sitemap.py` copies its
+entries and adds one for every page of the catalog that was built, dated by
+the last commit that changed the page's source. Edit `sitemap.xml` only when
+the rest of the website changes: its entries for the catalog are ignored.
+The deploy workflow runs it after the build, as follows:
+
+```sh
+python3 scripts/md2html.py original -o site/sof-catalog
+cp sof-catalog.html sof-catalog-en.html sof-index.html site/
+python3 scripts/build_sitemap.py site
 ```
 
 Add a single manuscript that is not yet in the ODT tree, setting the two

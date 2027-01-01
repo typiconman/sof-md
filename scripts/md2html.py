@@ -14,6 +14,8 @@ OpenOffice documents:
     visible seam;
   * links are rewritten .md -> .html and otherwise left relative, so the tree
     can be browsed straight from disk as well as served under /sof-catalog/;
+    a local link whose target is missing from the source tree is reported as
+    a warning, which does not fail the build even with --strict;
   * text the ODT had in the legacy CyrillicaBgEpigraphMod font — which
     odt2md.py decoded to Unicode Church Slavonic inside
     <span class="cu-text">…</span> — is set in the Shafarik webfont of the
@@ -132,6 +134,27 @@ def rewrite_href(href: str) -> str:
     return path + sep + fragment
 
 
+def broken_links(src_root: str, rel_path: str, hrefs: list[str]) -> list[str]:
+    """The local links and images of one page whose target is not in the
+    source tree.  Links that climb out of the tree (to the hand-kept front
+    page, say) point at files this script does not build, so they are not
+    checked."""
+    found = []
+    page_dir = os.path.dirname(os.path.join(src_root, rel_path))
+    for href in dict.fromkeys(hrefs):
+        if not href or is_external(href) or href.startswith("#"):
+            continue
+        path = urllib.parse.unquote(href.partition("#")[0])
+        if path.startswith("/"):
+            continue
+        target = os.path.normpath(os.path.join(page_dir, path))
+        if not (target == src_root or target.startswith(src_root + os.sep)):
+            continue
+        if not os.path.exists(target):
+            found.append(href)
+    return found
+
+
 # --------------------------------------------------------------------------
 # Markdown -> HTML
 # --------------------------------------------------------------------------
@@ -163,6 +186,7 @@ class Renderer:
     def __init__(self, strict: bool = False) -> None:
         self.strict = strict
         self.warnings: list[str] = []
+        self.links: list[str] = []   # hrefs and image srcs of the current page
 
     # -- inline -----------------------------------------------------------
 
@@ -175,10 +199,12 @@ class Renderer:
             if m.group("html"):
                 out.append(self.raw_tag(m.group("html")))
             elif m.group("image"):
+                self.links.append(m.group("src"))
                 out.append('<img src="%s" alt="%s" class="imgs">'
                            % (html.escape(rewrite_href(m.group("src")), quote=True),
                               html.escape(strip_markup(m.group("alt")), quote=True)))
             elif m.group("link"):
+                self.links.append(m.group("href"))
                 out.append('<a href="%s">%s</a>'
                            % (html.escape(rewrite_href(m.group("href")), quote=True),
                               self.inline(m.group("text"))))
@@ -553,10 +579,14 @@ def main(argv: list[str]) -> int:
     # titles of all the others.
     renderer = Renderer(strict=args.strict)
     pages: list[dict] = []
+    missing_links: list[tuple[str, str]] = []
     for rel_path in docs:
         with open(os.path.join(src_root, rel_path), encoding="utf-8") as fh:
             meta, text = split_front_matter(fh.read())
+        renderer.links = []
         body, heading = renderer.body(text)
+        for href in broken_links(src_root, rel_path, renderer.links):
+            missing_links.append((rel_path, href))
         pages.append({"out": out_name(rel_path),
                       "src": rel_path,
                       "title": meta.get("title") or heading or os.path.splitext(
@@ -599,6 +629,15 @@ def main(argv: list[str]) -> int:
 
     for message in sorted(set(renderer.warnings)):
         print("warning: %s" % message, file=sys.stderr)
+    # A link to a page nobody has written yet is a gap in the catalog, not a
+    # fault in the build, so it is reported but never fails it, --strict or
+    # not.  Under GitHub Actions it also becomes an annotation on the run.
+    annotate = os.environ.get("GITHUB_ACTIONS") == "true"
+    for rel_path, href in missing_links:
+        if annotate:
+            print("::warning file=%s::broken link to %s"
+                  % (os.path.relpath(os.path.join(src_root, rel_path)), href))
+        print("warning: %s: broken link to %s" % (rel_path, href), file=sys.stderr)
     if not args.quiet:
         print("built %d page(s) into %s" % (len(selected), out_root))
     return 1 if (args.strict and renderer.warnings) else 0
